@@ -1,0 +1,438 @@
+#https://github.com/dungxibo123/antigravity_lua?tab=CC0-1.0-1-ov-file `antigravity.nvim` — Lazy.nvim Installation, Configuration & Command Reference
+
+Complete guide for installing `antigravity.nvim` with **lazy.nvim**, configuring every option and highlight group, and using all commands, keymaps, chat slash commands, `@mentions`, and Lua APIs.
+
+---
+
+## 1. Prerequisites
+
+- **Neovim**: `>= 0.10` (tested on `0.12.6`)
+- **Antigravity CLI (`agy`)**: Installed and available on `$PATH`
+- **Authentication**: Log in once via `agy` in your terminal, or inside Neovim with `:AntigravityLogin`
+
+Verify `agy` is installed:
+
+```bash
+which agy && agy --help
+```
+
+---
+
+## 2. Installation & `lazy.nvim` Setup
+
+### Automatic Install Script
+
+Run this script to clone `antigravity.nvim` directly into your Neovim config folder (`$XDG_CONFIG_HOME`, defaulting to `~/.config/nvim/plugins/antigravity.nvim`):
+
+```bash
+PLUGIN_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/${NVIM_APPNAME:-nvim}/plugins/antigravity.nvim"
+mkdir -p "$(dirname "$PLUGIN_DIR")"
+if [ -d "$PLUGIN_DIR/.git" ]; then
+  git -C "$PLUGIN_DIR" pull --ff-only
+else
+  git clone https://github.com/dungxibo123/antigravity_lua "$PLUGIN_DIR"
+fi
+```
+
+### Minimal `lazy.nvim` Configuration
+
+Create `~/.config/nvim/lua/plugins/antigravity.lua` with the minimal spec to enable the plugin:
+
+```lua
+return {
+  dir = vim.fn.stdpath("config") .. "/plugins/antigravity.nvim",
+  name = "antigravity.nvim",
+  opts = {},
+}
+```
+
+### Recommended Lazy-Loaded Setup
+
+Load on keymaps or commands while still enabling change tracking as soon as you interact with Antigravity:
+
+```lua
+return {
+  dir = vim.fn.stdpath("config") .. "/plugins/antigravity.nvim",
+  name = "antigravity.nvim",
+  cmd = {
+    "Antigravity",
+    "AntigravityToggle",
+    "AntigravityOpen",
+    "AntigravityClose",
+    "AntigravityAsk",
+    "AntigravityInline",
+    "AntigravityFix",
+    "AntigravityModel",
+    "AntigravityMode",
+    "AntigravityChanges",
+    "AntigravityDiff",
+    "AntigravityAccept",
+    "AntigravityRevert",
+    "AntigravitySessions",
+    "AntigravityNew",
+    "AntigravityCancel",
+    "AntigravityLogin",
+  },
+  keys = {
+    { "<leader>aa", "<cmd>AntigravityToggle<cr>", desc = "Antigravity: Toggle side chat" },
+    { "<leader>ak", "<cmd>AntigravityAsk<cr>", mode = { "n", "v" }, desc = "Antigravity: Ask" },
+    { "<leader>ai", "<cmd>AntigravityInline<cr>", mode = { "n", "v" }, desc = "Antigravity: Inline edit" },
+    { "<leader>af", "<cmd>AntigravityFix<cr>", desc = "Antigravity: Fix LSP diagnostics" },
+    { "<leader>am", "<cmd>AntigravityModel<cr>", desc = "Antigravity: Select model" },
+    { "<leader>aM", "<cmd>AntigravityMode<cr>", desc = "Antigravity: Select mode" },
+    { "<leader>ac", "<cmd>AntigravityChanges<cr>", desc = "Antigravity: View tracked changes" },
+    { "<leader>ad", "<cmd>AntigravityDiff<cr>", desc = "Antigravity: Diff vs baseline" },
+    { "<leader>as", "<cmd>AntigravitySessions<cr>", desc = "Antigravity: Browse sessions" },
+  },
+  opts = {
+    ui = {
+      position = "right",
+      width = 0.38,
+    },
+  },
+}
+```
+
+> **Note on `<leader>`**: `antigravity.nvim` does not override `vim.g.mapleader`. Neovim's built-in default `<leader>` is `\`, while many configs set `vim.g.mapleader = " "` (Space).
+
+### Full Configuration Template (All Options with Defaults)
+
+```lua
+return {
+  dir = vim.fn.stdpath("config") .. "/plugins/antigravity.nvim",
+  name = "antigravity.nvim",
+  event = "VeryLazy",
+  opts = {
+    -- Command used to spawn the Antigravity ACP stdio server.
+    cmd = { "agy", "acp" },
+
+    -- Path/name of the agy binary for auxiliary commands (`agy models`, `agy acp --login`).
+    agy_cmd = "agy",
+
+    -- Extra CLI flags appended to `cmd`, e.g. { "--sandbox" } or { "--dangerously-skip-permissions" }.
+    extra_args = {},
+
+    -- Optional initial model ID or alias applied on session start (e.g. "flash", "pro", or full model ID).
+    default_model = nil,
+
+    -- Optional initial mode ID applied on session start (e.g. "auto", "accept-edits", "plan").
+    default_mode = nil,
+
+    -- Permission policy for `session/request_permission`:
+    --   false   -> always prompt user in Neovim
+    --   "edits" -> auto-approve file read/edit tool calls, prompt for shell/other
+    --   true    -> auto-approve all tool calls
+    auto_approve = false,
+
+    -- Timeout (ms) for control RPCs (initialize, session/new, session/list, etc.).
+    -- Prompt turns (`session/prompt`) have no short timeout.
+    rpc_timeout_ms = 30000,
+
+    ui = {
+      -- Side-chat layout: "right" | "left" | "bottom" | "float"
+      position = "right",
+      -- Fraction of editor columns (< 1) or fixed column count (>= 1).
+      width = 0.38,
+      -- Fraction of editor lines (< 1) or fixed line count (>= 1) for "bottom"/"float".
+      height = 0.38,
+      -- Height (lines) of the prompt input pane at the bottom of the side-chat.
+      input_height = 6,
+      -- Window border style for floating windows/dialogs ("rounded", "single", "double", "solid", "none").
+      border = "rounded",
+      -- Render `agent_thought_chunk` reasoning blocks in the transcript.
+      show_thoughts = true,
+      -- Render `tool_call` / `tool_call_update` status lines in the transcript.
+      show_tool_calls = true,
+      -- Wrap long lines in transcript and input panes.
+      wrap = true,
+      -- Use Nerd Font icons (set false for plain ASCII icons).
+      use_nerd_icons = true,
+    },
+
+    context = {
+      -- Include a lightweight list of open buffers in prompts.
+      include_open_buffers_list = true,
+      -- Include the active buffer path + cursor line in prompts.
+      include_cursor_location = true,
+      -- Maximum bytes read per attached file when embedding context.
+      max_file_bytes = 120000,
+    },
+
+    tracker = {
+      -- Master switch for tracking Antigravity code changes.
+      enabled = true,
+      -- Automatically reload unmodified open buffers when changed externally.
+      auto_reload = true,
+      -- Show extmark gutter signs (+, ~, -) and line highlights for changed lines.
+      signs = true,
+      -- Show deleted lines from Antigravity edits as virtual lines above/at the hunk.
+      virtual_deleted_lines = true,
+      -- Attach diff tracking automatically when a file modified while closed is opened later.
+      track_new_files = true,
+      -- Fall back to `git show HEAD:<path>` if a file modified after session start has no in-memory snapshot.
+      git_baseline = true,
+    },
+
+    -- Set any entry to `false` or `""` to disable that global keymap.
+    keymaps = {
+      toggle = "<leader>aa",
+      ask = "<leader>ak",
+      inline = "<leader>ai",
+      fix = "<leader>af",
+      model = "<leader>am",
+      mode = "<leader>aM",
+      changes = "<leader>ac",
+      diff = "<leader>ad",
+      sessions = "<leader>as",
+      next_change = "]a",
+      prev_change = "[a",
+    },
+  },
+}
+```
+
+### Statusline Integration (`lualine.nvim`)
+
+```lua
+require("lualine").setup({
+  sections = {
+    lualine_x = {
+      function()
+        return require("antigravity").statusline()
+      end,
+    },
+  },
+})
+```
+
+---
+
+## 3. All Configurable Options
+
+### Top-Level Options
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `cmd` | `string[]` | `{ "agy", "acp" }` | Command and base args used to launch the ACP stdio server. |
+| `agy_cmd` | `string` | `"agy"` | Binary used for `agy models` fallback and `:AntigravityLogin` (`agy acp --login`). |
+| `extra_args` | `string[]` | `{}` | Extra CLI flags appended to `cmd` (e.g. `{ "--sandbox" }`, `{ "--agent", "<name>" }`). |
+| `default_model` | `string \| nil` | `nil` | Model ID or alias applied right after `session/new`. |
+| `default_mode` | `string \| nil` | `nil` | Mode ID applied right after `session/new` (e.g. `"auto"`, `"accept-edits"`, `"plan"`). |
+| `auto_approve` | `boolean \| "edits"` | `false` | `false` prompts for all permissions; `"edits"` auto-approves `read`/`edit`; `true` auto-approves all. |
+| `rpc_timeout_ms` | `integer` | `30000` | Timeout in milliseconds for control JSON-RPC calls. |
+
+### `ui` Options
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `ui.position` | `"right" \| "left" \| "bottom" \| "float"` | `"right"` | Placement of the side-chat window. |
+| `ui.width` | `number` | `0.38` | Fraction of columns if `< 1` (min 36), or exact columns if `>= 1`. |
+| `ui.height` | `number` | `0.38` | Fraction of lines if `< 1` (min 12), or exact lines if `>= 1` (for `bottom`/`float`). |
+| `ui.input_height` | `integer` | `6` | Height in lines of the bottom prompt input window. |
+| `ui.border` | `string` | `"rounded"` | Border style for floating chat and permission dialogs. |
+| `ui.show_thoughts` | `boolean` | `true` | Display `agent_thought_chunk` blocks in the transcript. |
+| `ui.show_tool_calls` | `boolean` | `true` | Display `tool_call` / `tool_call_update` lines in the transcript. |
+| `ui.wrap` | `boolean` | `true` | Enable line wrapping in transcript and prompt windows. |
+| `ui.use_nerd_icons` | `boolean` | `true` | Use Nerd Font glyphs (`✦`, `󰚩`, ``, etc.) vs plain ASCII. |
+
+### `context` Options
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `context.include_open_buffers_list` | `boolean` | `true` | Sends list of currently open listed buffers (with `[modified]` status). |
+| `context.include_cursor_location` | `boolean` | `true` | Sends active buffer relative path and cursor line number. |
+| `context.max_file_bytes` | `integer` | `120000` | Per-file byte cap when reading files for `@file` / `@buffers` / `@<path>`. |
+
+### `tracker` Options
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `tracker.enabled` | `boolean` | `true` | Enable tracking changes across open and newly-opened files. |
+| `tracker.auto_reload` | `boolean` | `true` | Auto-reload unmodified open buffers (`checktime`) after agent edits. |
+| `tracker.signs` | `boolean` | `true` | Render `+`/`~`/`-` gutter signs and line highlights in tracked buffers. |
+| `tracker.virtual_deleted_lines` | `boolean` | `true` | Display removed lines as virtual lines via extmarks. |
+| `tracker.track_new_files` | `boolean` | `true` | Attach diff tracking when files modified earlier are opened later (`BufReadPost`/`BufEnter`). |
+| `tracker.git_baseline` | `boolean` | `true` | Fall back to `git show HEAD:<relpath>` if a file modified after session start wasn't snapshotted. |
+
+### `keymaps` Options
+
+| Option | Default | Mode(s) | Action |
+|---|---|---|---|
+| `keymaps.toggle` | `"<leader>aa"` | `n` | Toggle side-chat window |
+| `keymaps.ask` | `"<leader>ak"` | `n`, `v` | Prompt Antigravity (includes visual selection in `v`) |
+| `keymaps.inline` | `"<leader>ai"` | `n`, `v` | Request an inline edit on current line or visual selection |
+| `keymaps.fix` | `"<leader>af"` | `n` | Send current buffer's LSP diagnostics to fix |
+| `keymaps.model` | `"<leader>am"` | `n` | Open model picker |
+| `keymaps.mode` | `"<leader>aM"` | `n` | Open mode picker |
+| `keymaps.changes` | `"<leader>ac"` | `n` | Toggle tracked changes drawer |
+| `keymaps.diff` | `"<leader>ad"` | `n` | Open side-by-side diff vs baseline |
+| `keymaps.sessions` | `"<leader>as"` | `n` | Browse and resume saved ACP sessions |
+| `keymaps.next_change` | `"]a"` | `n` | Jump to next Antigravity change hunk in buffer |
+| `keymaps.prev_change` | `"[a"` | `n` | Jump to previous Antigravity change hunk in buffer |
+
+---
+
+## 4. Highlight Groups
+
+All highlight groups are defined with `default = true`, so you can override them in your colorscheme or `config` callback:
+
+| Highlight Group | Default Link / Style | Used For |
+|---|---|---|
+| `AntigravityTitle` | `Title` | Panel titles and winbar title |
+| `AntigravityHeaderUser` | `Statement` | `## You` section header |
+| `AntigravityHeaderAgent` | `Function` | `## Antigravity` header and model name |
+| `AntigravityUserBg` | Subtle tint from `Normal.bg` (or `CursorLine`) | Background shading for user messages |
+| `AntigravityAgentBg` | Subtle tint from `Normal.bg` (or `Normal`) | Background shading for Antigravity responses |
+| `AntigravityThought` | `Comment` | Thought/reasoning styling |
+| `AntigravityToolPending` | `DiagnosticWarn` | Pending tool call badge |
+| `AntigravityToolRunning` | `DiagnosticInfo` | Running tool call badge |
+| `AntigravityToolDone` | `DiagnosticOk` | Completed tool call badge |
+| `AntigravityToolError` | `DiagnosticError` | Failed tool call badge |
+| `AntigravityStatusConnected` | `DiagnosticOk` | Connected indicator in winbar |
+| `AntigravityStatusStreaming` | `DiagnosticInfo` | Streaming spinner in winbar |
+| `AntigravityStatusError` | `DiagnosticError` | Disconnected/error indicator in winbar |
+| `AntigravityMuted` | `Comment` | Hints and separators |
+| `AntigravitySignAdd` | `DiffAdd` | `+` gutter sign |
+| `AntigravitySignChange` | `DiffChange` | `~` gutter sign |
+| `AntigravitySignDelete` | `DiffDelete` | `-` gutter sign |
+| `AntigravityDiffAdd` | `DiffAdd` | Line highlight for added lines |
+| `AntigravityDiffChange` | `DiffChange` | Line highlight for modified lines |
+| `AntigravityDiffDeleteVirtual` | `DiffDelete` | Virtual lines showing deleted text |
+| `AntigravityWinbar` | `StatusLine` | Winbar base highlight |
+
+---
+
+## 5. User Commands (`:Antigravity*`)
+
+| Command | Arguments / Range | Description |
+|---|---|---|
+| `:Antigravity [prompt]` | Optional args, `[range]` | Toggle side-chat if no args; otherwise send `[prompt]` (with range if given). |
+| `:AntigravityToggle` | None | Toggle the side-chat window open/closed. |
+| `:AntigravityOpen` | None | Open (or focus) the side-chat window. |
+| `:AntigravityClose` | None | Close the side-chat window (keeps session alive). |
+| `:AntigravityAsk [prompt]` | Optional args, `[range]` | Prompt Antigravity (prompts via `vim.ui.input` if empty; attaches range if selected). |
+| `:AntigravityInline [instruction]` | Optional args, `[range]` | Ask Antigravity to edit the current line or visual range directly on disk. |
+| `:AntigravityFix` | None | Gather current buffer's LSP diagnostics (`vim.diagnostic.get`) and ask Antigravity to fix them. |
+| `:AntigravityModel [id]` | Optional model ID/alias | Open model picker if omitted, or switch directly to `[id]`. |
+| `:AntigravityMode [id]` | Optional mode ID | Open mode picker if omitted, or switch directly to `[id]`. |
+| `:AntigravityChanges` | None | Toggle the tracked changes overview drawer. |
+| `:AntigravityDiff [path]` | Optional file path (file-completed) | Open a 2-pane `vimdiff` tab comparing Antigravity's pre-edit baseline vs current file. |
+| `:AntigravityAccept [path\|all]` | Optional path or `all` | Accept changes and clear diff signs for `[path]`, current buffer, or `all` files. |
+| `:AntigravityRevert [path]` | Optional file path (file-completed) | Revert `[path]` (or current buffer) back to its pre-Antigravity baseline (deletes newly created files). |
+| `:AntigravitySessions` | None | List saved ACP sessions for the current workspace and resume one. |
+| `:AntigravityNew` | None | Start a fresh ACP session and clear the transcript. |
+| `:AntigravityCancel` | None | Cancel the currently streaming response turn (`session/cancel`). |
+| `:AntigravityLogin` | None | Open a terminal split running `agy acp --login` to authenticate. |
+
+---
+
+## 6. Side-Chat Slash Commands & `@mentions`
+
+### Chat Input Slash Commands
+
+Type any of these directly into the chat prompt box (supports `<C-x><C-o>` omnifunc completion):
+
+| Slash Command | Description |
+|---|---|
+| `/model [id]` | Open model picker, or switch directly to `[id]`. |
+| `/mode [id]` | Open mode picker, or switch directly to `[id]`. |
+| `/changes` | Open the tracked changes drawer. |
+| `/diff [path]` | Open side-by-side baseline diff for `[path]` or latest changed file. |
+| `/sessions` | Browse and resume saved ACP sessions. |
+| `/new` | Start a new conversation session. |
+| `/clear` | Clear the chat transcript buffer. |
+| `/cancel` | Cancel the active streaming turn. |
+| `/login` | Launch `agy acp --login` in a terminal split. |
+| `/help` | Print chat command help into the transcript. |
+
+### `@mentions` (Context Injection)
+
+Include these tokens anywhere in your prompt (with `<C-x><C-o>` completion):
+
+| Mention | Expanded Context |
+|---|---|
+| `@file` or `@this` | Full content of the active editor buffer (uses live unsaved buffer text if modified). |
+| `@buffers` | Full content of all currently open listed buffers. |
+| `@diagnostics` | LSP diagnostics (`ERROR`, `WARN`, `INFO`, `HINT`) for the active buffer. |
+| `@changes` | Summary of all files currently tracked as modified/created/deleted by Antigravity. |
+| `@path/to/file` | Full content of the referenced file (relative to `cwd` or absolute). |
+
+---
+
+## 7. Buffer-Local Keymaps
+
+### Prompt Input Window (`antigravity-input`)
+
+| Key | Mode | Action |
+|---|---|---|
+| `<C-s>` / `<C-CR>` | `n`, `i` | Submit prompt |
+| `<CR>` | `n` | Submit prompt |
+| `<C-m>` | `n`, `i` | Open model picker |
+| `<C-c>` | `n`, `i` | Cancel active generation |
+| `<C-x><C-o>` | `i` | Omnifunc completion for `@mentions` and `/commands` |
+| `<Tab>` | `n` | Switch focus to transcript window |
+| `q` | `n` | Close side-chat |
+
+### Transcript Window (`markdown`)
+
+| Key | Mode | Action |
+|---|---|---|
+| `i` / `a` | `n` | Focus prompt input and enter Insert mode |
+| `<Tab>` | `n` | Focus prompt input (Normal mode) |
+| `gm` | `n` | Open model picker |
+| `gM` | `n` | Open mode picker |
+| `gc` | `n` | Open tracked changes drawer |
+| `gd` | `n` | Open diff for file under cursor (or latest changed file) |
+| `gf` | `n` | Open file path under cursor in an editor window |
+| `gn` | `n` | Start a new session |
+| `gs` | `n` | Open session picker |
+| `<C-c>` | `n` | Cancel active generation |
+| `q` | `n` | Close side-chat |
+
+### Tracked Changes Drawer (`:AntigravityChanges`)
+
+| Key | Mode | Action |
+|---|---|---|
+| `<CR>` | `n` | Open selected file in an editor window at its first changed hunk |
+| `d` | `n` | Open side-by-side `vimdiff` vs baseline for selected file |
+| `a` | `n` | Accept selected file's changes (clears its diff signs) |
+| `A` | `n` | Accept all tracked changes |
+| `r` | `n` | Revert selected file back to baseline (with confirmation) |
+| `R` | `n` | Refresh list |
+| `q` / `<Esc>` | `n` | Close drawer |
+
+### Permission Dialog (`session/request_permission`)
+
+| Key | Action |
+|---|---|
+| `1`..`9` | Choose the numbered permission option |
+| `y` | Allow (`allow_once` / `allow_always`) |
+| `n` | Reject (`reject_once` / `reject_always`) |
+| `q` / `<Esc>` | Cancel request |
+
+---
+
+## 8. Lua API (`require("antigravity")`)
+
+```lua
+local agy = require("antigravity")
+
+agy.setup(opts)                 -- Configure plugin, highlights, tracker, and keymaps
+agy.toggle()                    -- Toggle side-chat window
+agy.open()                      -- Open side-chat window
+agy.close()                     -- Close side-chat window
+agy.ask(prompt, opts)           -- Send prompt (or open input prompt if nil)
+agy.inline(instruction, opts)   -- Request inline code edit on current line/range
+agy.fix()                       -- Send current buffer LSP diagnostics to fix
+agy.select_model()              -- Open model selector
+agy.select_mode()               -- Open mode selector
+agy.sessions()                  -- Open session browser
+agy.changes()                   -- Toggle tracked changes drawer
+agy.diff(path)                  -- Open side-by-side diff vs baseline
+agy.accept(path)                -- Accept changes (nil = all files)
+agy.revert(path)                -- Revert file to baseline (defaults to current buffer)
+agy.cancel()                    -- Cancel active turn
+agy.new_session()               -- Start a new conversation session
+agy.login()                     -- Launch `agy acp --login` terminal split
+agy.statusline()                -- Return compact status string (e.g. "✦ Gemini 4 Pro [±2]")
+```
